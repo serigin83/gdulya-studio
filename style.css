@@ -30,3 +30,5 @@ h1,h2{letter-spacing:-.035em}h2{font-size:clamp(36px,4.2vw,56px)}
 .header{height:100px}.brand{min-width:125px;align-self:stretch;justify-content:center}.brand-logo{width:94px;height:88px;object-fit:contain}.filter-tabs button{border:1px solid #59271d;border-radius:3px;overflow:hidden}.filter-tabs button[aria-pressed=true]{border-color:#e85b42;box-shadow:0 0 0 1px #e85b42}.filter-tabs button:hover{border-color:#ed9c87;box-shadow:0 0 0 1px #ed9c87}html{scroll-padding-top:112px}.price-heading{scroll-margin-top:12px}
 @media(max-width:760px){.header{height:90px}.brand{min-width:0}.brand-logo{width:81px;height:76px}.nav{top:89px}html{scroll-padding-top:102px}.header-inner{gap:12px}}
 
+/* Mobile motion keeps the same portrait and offers a pause control. */
+@media(max-width:760px) and (prefers-reduced-motion:no-preference){.motion-toggle:not([hidden]){display:block;bottom:10px;right:12px;min-height:36px;padding:7px 10px;font-size:12px}}

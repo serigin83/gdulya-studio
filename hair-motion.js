@@ -6,6 +6,8 @@
   const button = document.querySelector('.motion-toggle');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(pointer: fine)');
+  const narrow = matchMedia('(max-width: 760px)');
+  const mobile = () => !fine.matches || narrow.matches;
   const gl = canvas.getContext('webgl', {alpha:false, antialias:false, powerPreference:'low-power'});
   if (!gl) { button.hidden = true; return; }
   const vert = 'attribute vec2 p; varying vec2 uv; void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
@@ -57,19 +59,20 @@
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   const crop=gl.getUniformLocation(program,'crop'),wind=gl.getUniformLocation(program,'wind'),time=gl.getUniformLocation(program,'time');
-  let enabled=true,visible=true,ready=false,frame=0,last=0,x=0,y=0,tx=0,ty=0;
-  function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio,1.5);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);gl.viewport(0,0,canvas.width,canvas.height);const ratio=r.width/r.height,source=img.naturalWidth/img.naturalHeight;gl.uniform2f(crop,ratio<source?ratio/source:1,ratio>source?source/ratio:1);}
-  function allowed(){return ready&&enabled&&!reduce.matches&&fine.matches&&visible&&!document.hidden;}
-  function draw(ms){frame=0;if(!allowed())return;const dt=Math.min((ms-last)/1000,.05);last=ms;const ease=1-Math.exp(-dt*2.8);x+=(tx-x)*ease;y+=(ty-y)*ease;gl.uniform2f(wind,x,y);gl.uniform1f(time,ms/1000);gl.drawArrays(gl.TRIANGLES,0,6);canvas.classList.add('ready');frame=requestAnimationFrame(draw);}
+  let enabled=true,visible=true,ready=false,frame=0,last=0,x=0,y=0,tx=0,ty=0,touchUntil=0;
+  function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio,mobile()?1:1.5);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);gl.viewport(0,0,canvas.width,canvas.height);const ratio=r.width/r.height,source=img.naturalWidth/img.naturalHeight;gl.uniform2f(crop,ratio<source?ratio/source:1,ratio>source?source/ratio:1);}
+  function allowed(){return ready&&enabled&&!reduce.matches&&visible&&!document.hidden;}
+  function draw(ms){frame=0;if(!allowed())return;if(mobile()&&ms-last<1000/30){frame=requestAnimationFrame(draw);return;}if(mobile()&&ms>touchUntil){tx=Math.sin(ms*.00022)*.65;ty=Math.sin(ms*.00016)*.2;}const dt=Math.min((ms-last)/1000,.05);last=ms;const ease=1-Math.exp(-dt*2.8);x+=(tx-x)*ease;y+=(ty-y)*ease;gl.uniform2f(wind,x,y);gl.uniform1f(time,ms/1000);gl.drawArrays(gl.TRIANGLES,0,6);canvas.classList.add('ready');frame=requestAnimationFrame(draw);}
   function sync(){cancelAnimationFrame(frame);frame=0;canvas.classList.remove('ready');if(allowed()){resize();last=performance.now();frame=requestAnimationFrame(draw);}}
   function load(){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);ready=true;sync();}
   if(img.complete&&img.naturalWidth)load();else img.addEventListener('load',load,{once:true});
-  hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();tx=(e.clientX-r.left-r.width/2)/r.width*2;ty=(e.clientY-r.top-r.height/2)/r.height*2;},{passive:true});
+  function point(e){const r=hero.getBoundingClientRect();tx=(e.clientX-r.left-r.width/2)/r.width*2;ty=(e.clientY-r.top-r.height/2)/r.height*2;touchUntil=performance.now()+2400;}
+  hero.addEventListener('pointermove',point,{passive:true});
+  hero.addEventListener('pointerdown',point,{passive:true});
   hero.addEventListener('pointerleave',()=>{tx=ty=0;});
   button.addEventListener('click',()=>{enabled=!enabled;button.textContent=enabled?'Анимация: вкл.':'Анимация: выкл.';button.setAttribute('aria-pressed',String(enabled));sync();});
-  reduce.addEventListener('change',sync);fine.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
+  reduce.addEventListener('change',sync);fine.addEventListener('change',sync);narrow.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
   new ResizeObserver(()=>{if(ready)resize();}).observe(hero);
   new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();}).observe(hero);
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;sync();button.hidden=true;});
 })();
-
