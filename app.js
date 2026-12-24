@@ -1,5 +1,20 @@
 (() => {
   'use strict';
+  const maxButton = document.querySelector('.max-contact');
+  const maxDetails = document.querySelector('#max-details');
+  maxButton?.addEventListener('click', () => {
+    maxDetails.hidden = !maxDetails.hidden;
+    maxButton.setAttribute('aria-expanded', String(!maxDetails.hidden));
+  });
+  document.querySelector('#copy-max')?.addEventListener('click', async () => {
+    const status = document.querySelector('#max-status');
+    try {
+      await navigator.clipboard.writeText('+79119490847');
+      status.textContent = 'Номер скопирован. Вставьте его в поиск контактов MAX.';
+    } catch {
+      status.textContent = 'Скопируйте номер вручную: +7 911 949-08-47.';
+    }
+  });
   const buttons = [...document.querySelectorAll('[data-category]')];
   const rows = [...document.querySelectorAll('.price-row')];
   const search = document.querySelector('#service-search');
@@ -58,4 +73,3 @@
   gallery.querySelector('button').addEventListener('click', () => gallery.close());
   gallery.addEventListener('click', e => { if (e.target === gallery) { const r = gallery.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) gallery.close(); } });
 })();
-
